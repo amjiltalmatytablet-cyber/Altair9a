@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="kk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Қазақша Кітапхана — Trfelgar Library</title>
+    <meta name="description" content="Қазақ тіліндегі кітапхана — жанрлар, іздеу, оқу тізімі, жүктеу және тағы басқа мүмкіндіктер." />
+    <!-- Tailwind CDN for quick styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gradient-to-b from-gray-900 via-slate-900 to-slate-800 text-slate-100">
+    <header class="max-w-7xl mx-auto p-6 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold">Қазақша Кітапхана</h1>
+        <p class="text-sky-200 text-sm">Көп функциялы демонстрациялық кітапхана — жанрлар, іздеу, оқу тізімі, сақтау.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <input id="searchInput" type="search" placeholder="кітап аты, автор, сөз..." class="px-3 py-2 rounded bg-slate-700 text-white w-full md:w-64" />
+        <button id="toggleFilters" class="md:hidden px-3 py-2 bg-sky-500 text-slate-900 rounded">Фильтр</button>
+        <select id="genreSelect" class="px-3 py-2 rounded bg-slate-700 text-white hidden sm:block">
+          <option value="all">Барлығы — барлық жанрлар</option>
+        </select>
+        <select id="languageSelect" class="px-3 py-2 rounded bg-slate-700 text-white hidden sm:block">
+          <option value="all">Тіл: Барлығы</option>
+        </select>
+        <select id="sortSelect" class="px-3 py-2 rounded bg-slate-700 text-white hidden sm:block">
+          <option value="relevance">Ұсыныс бойынша</option>
+          <option value="title">Атауы бойынша (A→Z)</option>
+          <option value="author">Автор бойынша</option>
+          <option value="year">Жылы бойынша (ең жаңа)</option>
+          <option value="rating">Бағасы бойынша (ең жоғары)</option>
+        </select>
+  <button id="openFavorites" class="px-3 py-2 bg-sky-500 text-slate-900 rounded hidden sm:inline-flex">Оқу тізімі</button>
+      </div>
+    </header>
+
+  <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+      <section class="md:col-span-3">
+        <div class="flex items-center justify-between mb-4">
+          <div class="text-sm text-sky-200">Нəтижелер: <span id="resultCount">0</span></div>
+          <div class="flex items-center gap-2 text-sm text-sky-200">
+            <button id="exportBtn" class="px-3 py-1 bg-slate-700 rounded">Экспорт</button>
+            <button id="importBtn" class="px-3 py-1 bg-slate-700 rounded">Импорт</button>
+            <input id="importFile" type="file" accept="application/json" class="hidden" />
+            <button id="addBookBtn" class="px-3 py-1 bg-emerald-500 text-slate-900 rounded">Кітап қосу (әкімші)</button>
+          </div>
+        </div>
+
+        <div id="booksGrid" class="grid sm:grid-cols-2 gap-4"></div>
+
+        <nav class="mt-6 flex justify-center">
+          <button id="prevPage" class="px-3 py-1 bg-slate-700 rounded mr-2">⟨</button>
+          <span id="pageInfo" class="px-3 py-1 text-sky-200"></span>
+          <button id="nextPage" class="px-3 py-1 bg-slate-700 rounded ml-2">⟩</button>
+        </nav>
+      </section>
+
+      <aside id="filterPanel" class="hidden md:block md:col-span-1 space-y-4">
+        <div class="md:hidden flex justify-end mb-2">
+          <button id="closeFilters" class="px-3 py-2 bg-slate-700 rounded">Жабу</button>
+        </div>
+        <div class="bg-slate-800/50 p-4 rounded">
+          <h3 class="font-semibold mb-2">Фильтрлар</h3>
+          <div class="mb-2">
+            <label class="text-sm text-sky-200">Тегтер</label>
+            <div id="tagCloud" class="mt-2 flex flex-wrap gap-2"></div>
+          </div>
+          <div>
+            <label class="text-sm text-sky-200">Тип кітап</label>
+            <div class="mt-2 flex gap-2">
+              <label class="inline-flex items-center gap-2"><input type="checkbox" value="pdf" class="typeChk" checked/> PDF</label>
+              <label class="inline-flex items-center gap-2"><input type="checkbox" value="audio" class="typeChk" checked/> Аудио</label>
+              <label class="inline-flex items-center gap-2"><input type="checkbox" value="physical" class="typeChk" checked/> Қатты</label>
+            </div>
+          </div>
+          <h3 class="font-semibold mb-2">Оқу тізімі</h3>
+          <div id="favoritesList" class="space-y-2 text-sm"></div>
+          <div class="mt-3 flex gap-2">
+            <button id="clearFavs" class="px-3 py-1 bg-rose-600 rounded">Тазалау</button>
+            <button id="exportFavs" class="px-3 py-1 bg-sky-500 text-slate-900 rounded">Экспорт</button>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h4 class="text-sm text-sky-200 mb-2">Алдын ала қарау</h4>
+          <div id="detailPreview" class="bg-black/40 rounded p-2">
+            <iframe id="detailPdf" class="w-full h-96 hidden" src="" title="PDF preview"></iframe>
+            <audio id="detailAudio" class="w-full hidden" controls src=""></audio>
+            <div id="noPreview" class="text-sky-200 text-sm p-4">PDF немесе аудио файл жоқ.</div>
+            <div class="mt-2 text-right">
+              <a id="openPdfNew" target="_blank" rel="noopener" class="inline-block text-sm text-sky-200 underline hidden">PDF жаңа терезеде ашу</a>
+            </div>
+          </div>
+        </div>
+        <div class="bg-slate-800/50 p-4 rounded">
+          <h3 class="font-semibold mb-2">Басқа функциялар</h3>
+          <button id="randomBook" class="px-3 py-2 bg-yellow-500 text-slate-900 rounded w-full mb-2">Кездейсоқ кітап</button>
+          <button id="clearStorage" class="px-3 py-2 bg-rose-700 rounded w-full">Барлығын өшіру</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Book detail modal -->
+    <div id="detailModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4">
+  <div class="bg-white/5 rounded-lg p-6 w-full max-w-3xl max-h-[90vh] overflow-auto">
+        <div class="flex justify-between items-start gap-4">
+          <div class="flex gap-4">
+            <img id="detailCover" src="" alt="cover" class="w-36 h-48 object-cover rounded" />
+            <div>
+              <h2 id="detailTitle" class="text-2xl font-bold"></h2>
+              <div id="detailMeta" class="text-sky-200/80 text-sm mt-1"></div>
+              <p id="detailDesc" class="mt-3 text-sky-100/85"></p>
+              <div id="detailTags" class="mt-3 flex gap-2 flex-wrap"></div>
+            </div>
+          </div>
+          <div class="text-right">
+            <button id="closeDetail" class="text-sky-200">✕</button>
+            <div class="mt-4 space-y-2 text-sm">
+              <button id="favToggle" class="px-3 py-2 bg-sky-500 text-slate-900 rounded w-full">Оқу тізіміне қосу</button>
+              <button id="openLinks" class="px-3 py-2 bg-emerald-500 text-slate-900 rounded w-full">Жүктеу / Оқу</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add / Edit Book modal -->
+    <div id="adminModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4">
+  <div class="bg-white/5 rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-auto">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-semibold">Кітап қосу / өңдеу (локальды)</h3>
+          <button id="closeAdmin" class="text-sky-200">✕</button>
+        </div>
+        <form id="adminForm" class="space-y-3">
+          <input id="b_id" type="hidden" />
+          <div>
+            <label class="block text-sm text-sky-200">Атауы</label>
+            <input id="b_title" required class="w-full mt-1 p-2 rounded bg-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-sm text-sky-200">Автор</label>
+            <input id="b_author" class="w-full mt-1 p-2 rounded bg-slate-700 text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-sm text-sky-200">Жылы</label>
+              <input id="b_year" type="number" class="w-full mt-1 p-2 rounded bg-slate-700 text-white" />
+            </div>
+            <div>
+              <label class="block text-sm text-sky-200">Жанры (виртуалды)</label>
+              <input id="b_genre" class="w-full mt-1 p-2 rounded bg-slate-700 text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm text-sky-200">Түрлер (қос нүктемен бөлінген, мысалы pdf:audio:physical)</label>
+            <input id="b_types" class="w-full mt-1 p-2 rounded bg-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-sm text-sky-200">Тегтер ( үтір арқылы )</label>
+            <input id="b_tags" class="w-full mt-1 p-2 rounded bg-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-sm text-sky-200">Қысқаша сипаттама</label>
+            <textarea id="b_desc" rows="4" class="w-full mt-1 p-2 rounded bg-slate-700 text-white"></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="deleteBook" class="px-3 py-2 bg-rose-600 rounded">Жою</button>
+            <button type="submit" class="px-3 py-2 bg-emerald-500 text-slate-900 rounded">Сақтау</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="kazakh_library.js"></script>
+  </body>
+</html>
